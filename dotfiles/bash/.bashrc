@@ -112,6 +112,49 @@ yt-dlp-best() {
 		"$1"
 }
 
+# Splits the focused Herdr pane into a layout. Each split focuses the new pane
+#   -l 3: full-height pane on the left, two stacked on the right
+#   -l 2: left and right
+#   -l 1: nothing, one pane stays as it is (default)
+hsplit() {
+	local layout=1 opt OPTIND
+	while getopts "l:" opt; do
+		case $opt in
+		l) layout=$OPTARG ;;
+		*)
+			echo "Usage: hsplit [-l 3|2|1]" >&2
+			return 2
+			;;
+		esac
+	done
+
+	local splits
+	case $layout in
+	3) splits=(right down) ;;
+	2) splits=(right) ;;
+	1) return 0 ;;
+	*)
+		echo "hsplit: unknown layout '$layout' (use 3, 2 or 1)" >&2
+		return 2
+		;;
+	esac
+
+	if ! herdr-app status >/dev/null 2>&1; then
+		echo "hsplit: Herdr app isn't running" >&2
+		return 1
+	fi
+
+	# herdr-app prints errors as JSON on stdout, so show it only on failure.
+	# "do" is quoted so shellcheck doesn't read it as the loop keyword
+	local direction out
+	for direction in "${splits[@]}"; do
+		out=$(herdr-app "do" "pane.split:$direction") || {
+			echo "$out" >&2
+			return 1
+		}
+	done
+}
+
 # This allows "y" to exit in the selected directory via "q"
 # https://yazi-rs.github.io/docs/quick-start/#shell-wrapper
 y() {
