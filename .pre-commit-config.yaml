@@ -115,13 +115,13 @@ repos:
         pass_filenames: false
         stages: [pre-commit, pre-push]
 
-      # The sandbox's git-crypt filter is neutered to `cat` (see
-      # .sbx/kit/kit.yaml), so `git add` there can stage plaintext straight
-      # into the shared index without git ever noticing - a later host commit
-      # would then commit it as-is, since the clean filter only runs at `add`
-      # time, not at `commit` time. This runs on the host, where the real
-      # filter works, and refuses the commit if any staged git-crypt-tagged
-      # blob isn't actually ciphertext.
+      # The sandbox's git ignores .gitattributes, so git-crypt's filter never
+      # runs (see .sbx/kit/kit.dockerfile) and `git add` there can stage
+      # plaintext straight into the shared index without git ever noticing - a
+      # later host commit would then commit it as-is, since the clean filter
+      # only runs at `add` time, not at `commit` time. This runs on the host,
+      # where the real filter works, and refuses the commit if any staged
+      # git-crypt-tagged blob isn't actually ciphertext.
       - id: git-crypt-verify-staged
         name: verify staged git-crypt paths are encrypted
         entry: |

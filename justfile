@@ -68,10 +68,14 @@ sbx-up: sbx-build sbx-agent-login
 
 # Shell base plus Docker's Claude and Codex kits, then ours; v3 kits need sbx 0.51+
 # Replaces any existing sandbox. Denies LAN/link-local/CGNAT ranges; IPv6 egress stays open
+# sbx builds kit.dockerfile in its kit builder and caches it, so only a changed layer rebuilds
+# SBX_KIT_BUILDER=sandbox (undocumented) builds there, not with the host's docker buildx
 sbx-build:
+    jq -re .nodes.nixpkgs.locked.rev flake.lock >/dev/null
     sbx rm --force {{ sbx }} || true
-    sbx create --name {{ sbx }} \
+    SBX_KIT_BUILDER=sandbox sbx create --name {{ sbx }} \
         --kit sbx/claude-mixin --kit sbx/codex-mixin --kit ./.sbx/kit \
+        --kit-arg "nixpkgsRev=$(jq -r .nodes.nixpkgs.locked.rev flake.lock)" \
         --deny-network 10.0.0.0/8 \
         --deny-network 172.16.0.0/12 \
         --deny-network 192.168.0.0/16 \

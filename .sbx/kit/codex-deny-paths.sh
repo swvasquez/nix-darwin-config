@@ -5,7 +5,7 @@
 # tool, so this matches paths in the command text instead. Best effort, like
 # Claude's: a command that builds a path at run time gets past it.
 #
-# Copied to /etc/codex/hooks by kit.yaml and registered in
+# Copied to /etc/codex/hooks by kit.dockerfile and registered in
 # codex-requirements.toml. Exit 2 blocks the call, with the reason on stderr.
 
 set -eu

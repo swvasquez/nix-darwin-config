@@ -5,8 +5,8 @@
 # proxy swaps for the real ones, so `claude auth status` and `codex login
 # status` always say yes. Each check is instead one free request: a model list.
 #
-# Installed as /usr/local/bin/sbx-status by kit.yaml, which also runs it when
-# an interactive login shell starts.
+# Installed as /usr/local/bin/sbx-status by kit.dockerfile, which also runs
+# it when an interactive login shell starts.
 
 set -uo pipefail
 

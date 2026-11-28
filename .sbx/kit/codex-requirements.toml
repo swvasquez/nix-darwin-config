@@ -1,6 +1,6 @@
 # Codex's equivalent of the sandbox's Claude Code managed settings
 # (managed-settings.json beside this file). Copied to
-# /etc/codex/requirements.toml by kit.yaml. Codex cannot override it.
+# /etc/codex/requirements.toml by kit.dockerfile. Codex cannot override it.
 #
 # No sandbox or filesystem rules: codex-config.toml turns Codex's own sandbox
 # off because the microVM is the boundary, as Claude runs here with no OS
@@ -13,7 +13,7 @@ allowed_approval_policies = ["on-request"]
 allowed_approvals_reviewers = ["auto_review"]
 
 # Mirrors Claude's Read/Edit deny rules, which Claude enforces on its own tools
-# here. See codex-deny-paths.sh, which kit.yaml copies into managed_dir.
+# here. See codex-deny-paths.sh, which kit.dockerfile copies into managed_dir.
 # Managed hooks are trusted by policy, and pinning the feature keeps them on.
 [features]
 hooks = true

@@ -140,8 +140,10 @@ just check
 
 Claude Code and Codex can be run against this repository inside a Docker
 Sandboxes microVM, isolated from the host and with the local network denied.
-The sandbox is described in [`.sbx/kit/kit.yaml`](.sbx/kit/kit.yaml) and driven
-by the [`justfile`](justfile), and Claude Code itself is configured in
+The sandbox is described in [`.sbx/kit/kit.yaml`](.sbx/kit/kit.yaml), with its
+image (toolchain, agent rules and git guards) built from
+[`.sbx/kit/kit.dockerfile`](.sbx/kit/kit.dockerfile).
+It is driven by the [`justfile`](justfile). Claude Code itself is configured in
 [`.sbx/kit/managed-settings.json`](.sbx/kit/managed-settings.json) and Codex in
 [`.sbx/kit/codex-requirements.toml`](.sbx/kit/codex-requirements.toml). Running
 it requires `sbx` 0.51.0 or later, which must be installed on the host.
