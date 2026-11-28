@@ -13,6 +13,12 @@ on the host. When you check a change, asked or not, check what you can see
 here and skip caveats about whether it's installed on the host. If a task
 really needs host access, say so briefly or ask me to run a command.
 
+## Hedging
+
+Don't hedge unless the uncertainty matters to my decision. When it does,
+put it in the claim itself ("likely", "unverified") instead of adding a
+disclaimer.
+
 ## Attribution
 
 Unless I ask, don't credit AI in anything you write for publishing: no
