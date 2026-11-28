@@ -78,6 +78,69 @@ capabilities:
 
             : > "$ok"
 
+        # Shared with the host, so they live in scripts/, outside the image's
+        # build context. Copied on every start, after the workspace is
+        # read-only, to where neither agent can write, so edits reach the VM
+        # at the next start. Without both as regular files, Herdr delegation
+        # is off: the copies are removed and the hooks do nothing.
+        - description: Install the Herdr guard and herdr-delegate
+          user: "0"
+          env: [WORKSPACE_DIR]
+          command: |
+            set -eu
+            s="$WORKSPACE_DIR/scripts"
+            for f in herdr-guard.sh herdr-delegate.sh; do
+              if [ ! -f "$s/$f" ] || [ -L "$s/$f" ]; then
+                echo "warning: no regular scripts/$f; Herdr delegation is off" >&2
+                rm -f /etc/claude-code/hooks/herdr-guard.sh \
+                  /etc/codex/hooks/herdr-guard.sh /usr/local/bin/herdr-delegate
+                exit 0
+              fi
+            done
+            for d in /etc/claude-code/hooks /etc/codex/hooks; do
+              install -D -o root -g root -m 0644 "$s/herdr-guard.sh" "$d/herdr-guard.sh"
+            done
+            install -o root -g root -m 0755 "$s/herdr-delegate.sh" /usr/local/bin/herdr-delegate
+
+        # herdr-core (hc), for the host's Herdr to connect to (`just
+        # sbx-shell`). Not in nixpkgs, and under /home, where the image puts
+        # nothing, so it's fetched at the first start, after the lockdown
+        # above. Installed as the agent so Herdr can update it in place,
+        # which also lets the agent replace the binary the host's Herdr talks
+        # to: treat what Herdr shows from the sandbox as the sandbox's word.
+        # A failed install only warns; `just sbx-shell` then opens a plain
+        # shell.
+        - description: Install herdr-core (hc) if it's missing
+          user: "1000"
+          env: [HTTP_PROXY, HTTPS_PROXY, http_proxy, https_proxy]
+          command: |
+            set -u
+            export HOME=/home/agent USER=agent
+            [ -x "$HOME/.local/bin/hc" ] && exit 0
+            installer=$(mktemp) || exit 0
+            if ! { curl -fsSL --connect-timeout 10 --max-time 30 -o "$installer" \
+                https://releases.herdr.dev/core/install.sh \
+              && timeout 90 sh "$installer"; }; then
+              echo 'warning: herdr-core not installed; `just sbx-shell` opens a plain shell' >&2
+            fi
+            rm -f "$installer"
+            exit 0
+
+        # A Herdr terminal with no command gets $SHELL, or /bin/sh when it's
+        # unset, as it is for the core here, and a login shell only on macOS.
+        # So hc's own setting gives it a login bash, which runs profile.d:
+        # the startup guard, the git settings, both agents' homes and
+        # sbx-status. A setting already there is left alone.
+        - description: Give Herdr terminals a login bash
+          user: "1000"
+          command: |
+            set -u
+            c=/home/agent/.config/herdr-core/config.toml
+            grep -qs '^shell *=' "$c" && exit 0
+            mkdir -p "${c%/*}" && printf 'shell = ["/bin/bash", "-l"]\n' >>"$c" \
+              || echo 'warning: Herdr terminals here start /bin/sh, not a login bash' >&2
+            exit 0
+
         # In the workspace so they survive a rebuild. Set from profile.d so
         # CODEX_HOME beats sbx/codex-mixin's; its config.toml goes unread, and
         # codex-config.toml carries what it needs.

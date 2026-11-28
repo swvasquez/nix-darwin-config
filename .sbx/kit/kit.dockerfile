@@ -128,6 +128,15 @@ COPY --chmod=0644 codex-requirements.toml /etc/codex/requirements.toml
 COPY --chmod=0644 codex-config.toml /etc/codex/config.toml
 COPY --chmod=0644 codex-deny-paths.sh /etc/codex/hooks/deny-paths.sh
 
+# herdr-core (hc), installed by kit.yaml and updated by Herdr in the agent's
+# ~/.local/bin. Appended, so nothing there can shadow the toolchain.
+COPY --chmod=0644 <<'EOF' /etc/profile.d/nix-darwin-config-herdr.sh
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) PATH="$PATH:$HOME/.local/bin" ;;
+esac
+EOF
+
 # Interactive login shells only, so agents skip it. zz- runs after the
 # scripts that set the agents' config dirs.
 COPY --chmod=0755 status.sh /usr/local/bin/sbx-status

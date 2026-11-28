@@ -62,6 +62,7 @@ init-flake:
 # +----------------------------------------------------------------------------+
 
 sbx := "nix-darwin-config"
+herdr_machine := sbx + "-sbx"
 
 # Build the sandbox, then sign in any agent that isn't signed in yet
 sbx-up: sbx-build sbx-agent-login
@@ -72,6 +73,11 @@ sbx-up: sbx-build sbx-agent-login
 # SBX_KIT_BUILDER=sandbox (undocumented) builds there, not with the host's docker buildx
 sbx-build:
     jq -re .nodes.nixpkgs.locked.rev flake.lock >/dev/null
+    # A rebuilt sandbox has a new hc core; forget the old one
+    # (perl stops a stalled hc after 20 seconds, as macOS has no timeout(1))
+    ! command -v hc >/dev/null \
+        || perl -e 'alarm 20; exec @ARGV' hc machine rm {{ quote(herdr_machine) }} \
+        2>/dev/null || true
     sbx rm --force {{ sbx }} || true
     SBX_KIT_BUILDER=sandbox sbx create --name {{ sbx }} \
         --kit sbx/claude-mixin --kit sbx/codex-mixin --kit ./.sbx/kit \
@@ -95,9 +101,69 @@ sbx-agent-login:
 sbx-agent agent="claude":
     SBX_AGENT={{ quote(agent) }} zellij --layout zellij.kdl
 
-# Open a login shell in the running sandbox
-sbx-shell:
-    sbx exec -it {{ sbx }} bash -l
+# Open a login shell in the sandbox. From a Herdr terminal, opens a Herdr space
+# instead, so agents there delegate through Herdr; falls back to a plain shell
+# here if any Herdr step fails. `just sbx-shell plain` always skips Herdr
+[doc("Open a sandbox shell; from a Herdr terminal, as a Herdr space")]
+sbx-shell mode="auto":
+    #!/usr/bin/env bash
+    # No errexit: every Herdr failure must reach the plain-shell fallback
+    set -uo pipefail
+    plain() { exec sbx exec -it {{ sbx }} bash -l; }
+    fallback() {
+        printf "Couldn't open it via Herdr (%s). Opening a plain shell.\n" "$1" >&2
+        plain
+    }
+    case {{ quote(mode) }} in
+        plain) plain ;;
+        auto) ;;
+        *) echo 'The mode must be auto or plain.' >&2; exit 2 ;;
+    esac
+    [ -n "${HC_TERMINAL_ID:-}" ] || plain
+    echo 'Opening the sandbox via Herdr...' >&2
+    for cmd in hc herdr-app; do
+        command -v "$cmd" >/dev/null || fallback "$cmd not found"
+    done
+    # Runs "$@" for at most $1 seconds, so a stalled Herdr call still reaches
+    # the fallback. macOS has no timeout(1), so perl does it, ending the
+    # command's whole process group
+    deadline() {
+        perl -e '$t = shift; defined($p = fork) or die "fork: $!\n";
+            if (!$p) { setpgrp; exec @ARGV or die "$ARGV[0]: $!\n" }
+            $SIG{ALRM} = sub { kill "KILL", -$p; exit 124 }; alarm $t;
+            waitpid($p, 0) == $p or exit 125;
+            exit($? & 127 ? 128 + ($? & 127) : $? >> 8)' "$@"
+    }
+    # Add the sandbox to Herdr only when Herdr doesn't have it, so opening a
+    # second space keeps the first one's connection; sbx-build removes it
+    # since a rebuilt sandbox has a new hc core. Errors go to stdout, and a
+    # new machine takes a moment to appear and connect
+    # One 60-second budget for all of it
+    added=0
+    out=''
+    SECONDS=0
+    for ((i = 1; SECONDS < 60; i++)); do
+        ((i == 1)) || sleep 0.5
+        left=$((60 - SECONDS))
+        ((left > 0)) || break
+        if out=$(deadline $((left < 15 ? left : 15)) herdr-app do space.new --machine {{ quote(herdr_machine) }} \
+            --folder {{ quote(justfile_directory()) }}); then
+            exit 0
+        fi
+        if ((added == 0)) && grep -q 'has no machine called' <<<"$out"; then
+            left=$((60 - SECONDS))
+            ((left > 0)) || break
+            # --install, as no one sees hc ask to update an old hc there
+            deadline "$left" hc machine add --install --name {{ quote(herdr_machine) }} \
+                --via 'sbx exec -i {{ sbx }} bash -lc' </dev/null >/dev/null \
+                || fallback 'hc machine add failed'
+            added=1
+            continue
+        fi
+        grep -qE 'has no machine called|is connecting' <<<"$out" || break
+    done
+    printf '%s\n' "$out" >&2
+    fallback 'herdr-app space.new failed'
 
 # +----------------------------------------------------------------------------+
 # | Utils — repo housekeeping: hooks, checks, formatting                       |

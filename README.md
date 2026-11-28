@@ -154,7 +154,7 @@ it requires `sbx` 0.51.0 or later, which must be installed on the host.
 | `just sbx-build` | Build and start the sandbox, replacing any existing one |
 | `just sbx-agent-login` | Sign in any agent not yet signed in |
 | `just sbx-agent [agent]` | Attach `claude` (default) or `codex` |
-| `just sbx-shell` | Open a login shell in the running sandbox |
+| `just sbx-shell [plain]` | Open a sandbox shell, in Herdr if run from it |
 
 ## Notes
 

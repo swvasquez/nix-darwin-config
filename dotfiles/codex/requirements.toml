@@ -23,6 +23,25 @@ allow_appshots = false
 computer_use = false
 # Mirrors Claude's autoMemoryEnabled.
 memories = false
+# Managed hooks are trusted by policy, and pinning the feature keeps them on.
+hooks = true
+
+# The Herdr guard, scripts/herdr-guard.sh, linked here by dotfiles.json: in a
+# Herdr terminal, that herdr-delegate can't reach Herdr from Codex's sandbox
+# on the host, so to use the built-in subagent tools. Claude's managed
+# settings have the same SessionStart hook. Outside Herdr, or when hc is
+# broken, it does nothing. No PreToolUse hook, unlike the sandbox's: it would
+# block the built-in tools in favour of herdr-delegate, which fails here (see
+# the TODO in herdr-guard.sh).
+[hooks]
+managed_dir = "/etc/codex/hooks"
+
+[[hooks.SessionStart]]
+
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = "bash /etc/codex/hooks/herdr-guard.sh context-host codex 2>/dev/null || true"
+timeout = 10
 
 [allowed_permission_profiles]
 "workspace-guarded" = true
@@ -71,6 +90,13 @@ extends = ":workspace"
 "**/*secret*" = "deny"
 ".git" = "read"
 ".git/git-crypt" = "deny"
+# Claude's project settings and MCP servers, read-only so Codex can't add
+# hooks or servers that a Claude it starts (agents.rules) would run outside
+# any sandbox. Codex keeps its own .codex read-only already. Exact paths
+# only: Codex allows a glob only for deny, so a folder within the project
+# isn't covered, which is why herdr-delegate starts subagents only here.
+".claude" = "read"
+".mcp.json" = "read"
 
 # Mirrors Claude's Bash(git ...) deny rules, and its Bash(pass:*) and
 # Bash(gpg:*) rules. .git is read-only, so only git commands that change

@@ -31,13 +31,28 @@ command = "sh /etc/codex/hooks/deny-paths.sh"
 timeout = 10
 statusMessage = "Checking for protected paths"
 
+# In a Herdr terminal, routes delegation through herdr-delegate so it shows in
+# Herdr: see scripts/herdr-guard.sh, which kit.yaml copies into managed_dir. Only its
+# block exit, 10, becomes Codex's block code 2, so a missing script or bash
+# never blocks. No statusMessage: it would show on every shell call, even
+# outside Herdr.
+[[hooks.PreToolUse]]
+# Codex names its subagent tool collaborationspawn_agent (seen in 0.169.0).
+matcher = "^(Bash|.*spawn_agent.*)$"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = "bash /etc/codex/hooks/herdr-guard.sh codex; [ $? -ne 10 ] || exit 2"
+timeout = 10
+
 # Mirrors the SessionStart hook in managed-settings.json: both agents
-# get the same sandbox marker in context at session start.
+# get the same sandbox marker in context at session start, plus how to
+# delegate in Herdr. The plain marker is the fallback.
 [[hooks.SessionStart]]
 
 [[hooks.SessionStart.hooks]]
 type = "command"
-command = "printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"Environment: sandbox VM. The workspace is bind-mounted from the host; workspace files belong to the host.\"}}'"
+command = "bash /etc/codex/hooks/herdr-guard.sh context 2>/dev/null || printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"Environment: sandbox VM. The workspace is bind-mounted from the host; workspace files belong to the host.\"}}'"
 timeout = 10
 
 # Mirrors Claude's Bash(git ...) deny rules, and its Bash(pass:*) and

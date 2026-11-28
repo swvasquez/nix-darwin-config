@@ -30,6 +30,13 @@ let
     script:
     "launchctl asuser \"$(id -u -- \"${user}\")\" sudo --user=\"${user}\" --set-home -- /bin/sh -c ${lib.escapeShellArg script}";
 
+  # How agents in a Herdr terminal start and talk to subagents; see the
+  # script. Not logged by scripts/versions.sh, which only scrapes `pkgs.`
+  # entries.
+  herdr-delegate = pkgs.writeShellScriptBin "herdr-delegate" (
+    builtins.readFile ../scripts/herdr-delegate.sh
+  );
+
   cryptomatorDir = "/Library/Application Support/Cryptomator";
   cryptomatorFile = "${cryptomatorDir}/config.properties";
 
@@ -131,6 +138,7 @@ in
     pkgs.zls
     pkgs.zoxide
     pkgs.caddy
+    herdr-delegate
   ];
 
   # Needed to expose bash-preexec.sh at /run/current-system/sw/share/bash/

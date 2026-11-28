@@ -10,6 +10,12 @@ export PATH="/run/current-system/sw/bin:${PATH}"
 # above the interactive guard for the same reason as the line above.
 export PATH="${HOME}/.cargo/bin:${PATH}"
 
+# herdr-core (hc), installed and updated by Herdr itself in ~/.local/bin. Kept
+# above the interactive guard so `just` and other non-interactive shells find
+# it. Appended, so nothing else in ~/.local/bin can shadow Nix's tools, and
+# only once, so nested shells don't grow PATH.
+[[ ":${PATH}:" == *":${HOME}/.local/bin:"* ]] || export PATH="${PATH}:${HOME}/.local/bin"
+
 # Commands that should be applied only for interactive shells.
 [[ $- == *i* ]] || return
 

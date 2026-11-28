@@ -101,7 +101,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"Environment: sandbox VM. The workspace is bind-mounted from the host; workspace files belong to the host.\"}}'",
+            "command": "bash /etc/claude-code/hooks/herdr-guard.sh context 2>/dev/null || printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"Environment: sandbox VM. The workspace is bind-mounted from the host; workspace files belong to the host.\"}}'",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Agent|Task|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /etc/claude-code/hooks/herdr-guard.sh claude || true",
             "timeout": 10
           }
         ]

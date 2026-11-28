@@ -36,6 +36,14 @@
     "src": "codex/rules/agents.rules"
   },
   {
+    "dest": "/etc/claude-code/hooks/herdr-guard.sh",
+    "src": "../scripts/herdr-guard.sh"
+  },
+  {
+    "dest": "/etc/codex/hooks/herdr-guard.sh",
+    "src": "../scripts/herdr-guard.sh"
+  },
+  {
     "dest": ".codex/AGENTS.md",
     "src": "codex/AGENTS.md"
   },

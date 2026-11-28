@@ -1,5 +1,7 @@
 # Lets Codex call Claude Code, linked to /etc/codex/rules/agents.rules. An
-# allow rule runs the command outside Codex's sandbox. Claude needs that to
+# allow rule is meant to run the command outside Codex's sandbox, but in
+# Codex 0.171.0 on macOS it still runs under Seatbelt (see herdr-delegate
+# below), so this likely doesn't work yet either. Claude needs that to
 # reach its login and its own state, and it cannot start its own sandbox
 # inside Codex's. Claude then applies its managed settings, sandbox included.
 # The reverse is sandbox.excludedCommands in Claude's managed settings.
@@ -13,4 +15,23 @@ prefix_rule(
     pattern = ["claude"],
     decision = "allow",
     justification = "Claude Code runs under its own sandbox and managed settings.",
+)
+
+# Lets Codex start and talk to subagents through Herdr (scripts/
+# herdr-delegate.sh), which its sandbox would stop reaching hc. Doesn't work
+# yet: herdr-delegate still runs under Seatbelt, where hc fails with "cannot
+# open core lock" (Codex 0.171.0; see the TODO in herdr-guard.sh). Not hc
+# itself: hc's children run outside the sandbox, and herdr-delegate only
+# starts claude or codex, which reapply their own, and only touches this
+# agent's own children and parent.
+prefix_rule(
+    pattern = ["herdr-delegate"],
+    decision = "allow",
+    justification = "herdr-delegate only starts sandboxed agents and talks to this agent's own.",
+)
+
+# Only the copy install.nix puts on PATH, not one written into the workspace
+host_executable(
+    name = "herdr-delegate",
+    paths = ["/run/current-system/sw/bin/herdr-delegate"],
 )

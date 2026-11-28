@@ -125,5 +125,18 @@
       "Thinking"
     ]
   },
-  "editorMode": "vim"
+  "editorMode": "vim",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /etc/claude-code/hooks/herdr-guard.sh context-host claude 2>/dev/null || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
 }
