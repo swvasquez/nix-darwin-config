@@ -207,7 +207,7 @@ capabilities:
             if runuser -u agent -- sudo -n true 2>/dev/null; then echo 'kit.yaml: agent still has sudo' >&2; exit 1; fi
             if runuser -u agent -- docker info >/dev/null 2>&1; then echo 'kit.yaml: agent still has docker' >&2; exit 1; fi
             mount --bind -o ro "$ws/.git" "$ws/.git"
-            for f in .sbx/kit dotfiles/claude/CLAUDE.md dotfiles/codex/AGENTS.md .gitattributes .pre-commit-config.yaml .claude scripts; do
+            for f in .sbx/kit AGENTS.md dotfiles/claude/CLAUDE.md dotfiles/codex/AGENTS.md .gitattributes .pre-commit-config.yaml .claude scripts; do
               mount --bind -o ro "$ws/$f" "$ws/$f"
             done
             if [ -d "$ws/.git/git-crypt" ]; then

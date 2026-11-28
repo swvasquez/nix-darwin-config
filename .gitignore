@@ -15,6 +15,7 @@
 !.gitignore
 !.gitleaks.toml
 !.pre-commit-config.yaml
+!AGENTS.md
 !flake.lock
 !flake.nix
 !LICENSE
