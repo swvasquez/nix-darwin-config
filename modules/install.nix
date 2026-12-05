@@ -2,11 +2,10 @@
 # formulae, casks, and App Store apps from Homebrew, then the per-app settings
 # and shell steps that follow installation on every rebuild.
 #
-# GUI applications go through Homebrew casks because nixpkgs symlinks them into
-# /Applications and Spotlight does not index symlinks, leaving those
-# applications undiscoverable. `sbx` (Docker Sandboxes) is a command-line tool
-# rather than an application, but Docker publishes it only as a cask, so it is
-# listed with them. Using it needs a Docker account: run `sbx login` once after
+# TODO: migrate GUI applications from Homebrew casks to nixpkgs where possible.
+#
+# `sbx` (Docker Sandboxes) is a command-line tool rather than an application,
+# but Docker publishes it only as a cask, so it is listed with the casks. Using it needs a Docker account: run `sbx login` once after
 # installing. `mas` needs to be installed to install packages from App Store.
 #
 # The Homebrew lists take no trailing comments: scripts/versions.sh scrapes them
@@ -91,13 +90,23 @@ in
     pkgs.bash
     pkgs.bash-preexec # Needed for atuin to work in certain terminals
     pkgs.bat
+    pkgs.bitwarden-desktop
     pkgs.btop
+    pkgs.chatgpt
+    pkgs.claude-code
+    pkgs.codex
     pkgs.direnv
+    pkgs.discord
     pkgs.elan
     pkgs.eza
     pkgs.ffmpeg_7-full
+    # Unwrapped keeps Mozilla's signature, which macOS 27 requires before
+    # Firefox can use its profile folder. The tradeoff is no nix-managed
+    # policies or extensions; use pkgs.firefox-bin if that changes.
+    pkgs.firefox-bin-unwrapped
     pkgs.fzf
     pkgs.gh
+    pkgs.ghostty-bin
     pkgs.git
     pkgs.git-crypt
     pkgs.gitleaks
@@ -105,34 +114,49 @@ in
     pkgs.gnumake # Update MacOS' outdated copy of Make
     pkgs.gnupg
     pkgs.go
+    pkgs.google-chrome
     pkgs.hadolint
     pkgs.helix
+    pkgs.herdr-core
+    pkgs.herdr-desktop
     pkgs.hyperfine
+    pkgs.iina
+    pkgs.iterm2
     pkgs.jq
     pkgs.just
     pkgs.k9s
+    pkgs.keepassxc
     pkgs.kind
     pkgs.kubectl
     pkgs.lazydocker # Needs OrbStack running to provide the Docker socket
     pkgs.lazygit
+    pkgs.libreoffice-bin
+    pkgs.logseq-og
     pkgs.markdownlint-cli
     pkgs.moreutils
     pkgs.nodejs_22
     pkgs.nixfmt
+    pkgs.obsidian
     pkgs.openbao
+    pkgs.orbstack
     pkgs.pass
     pkgs.poppler-utils
     pkgs.prek
+    pkgs.qgis
     pkgs.ripgrep
     pkgs.rustup
     pkgs.shellcheck
     pkgs.shfmt
+    pkgs.spotify
     pkgs.starship
     pkgs.tree
     pkgs.typst
     pkgs.uv
     pkgs.vim
+    pkgs.vscode
     pkgs.wakeonlan
+    pkgs.winbox
+    pkgs.zed-editor
     pkgs.zellij
     pkgs.zig
     pkgs.zls
@@ -144,6 +168,13 @@ in
   # Needed to expose bash-preexec.sh at /run/current-system/sw/share/bash/
   environment.pathsToLink = [ "/share/bash" ];
 
+  # Why the casks below aren't from nixpkgs:
+  # - blackhole-16ch: nix-darwin can't install nixpkgs' copy as a system driver
+  # - font-linux-libertine: nixpkgs fonts did not install cleanly
+  # - logseq: nixpkgs only has Logseq OG, not the new database version
+  # - tailscale-app: bundles its own CLI; nixpkgs' tailscale mismatched it
+  # - zotero: nixpkgs needs end-of-life Firefox ESR 140 until Zotero 11
+  # - all others: no macOS package in nixpkgs
   homebrew = {
     enable = true;
     onActivation = {
@@ -174,42 +205,19 @@ in
       "yt-dlp"
     ];
     casks = [
-      "bitwarden"
       "blackhole-16ch"
-      "chatgpt"
       "claude"
-      "claude-code"
-      "codex"
       "cryptomator"
-      "discord"
-      "firefox"
-      # nixpkgs Nerd Fonts did not install cleanly; fonts stay on casks
       "font-linux-libertine"
-      "ghostty"
       "github"
-      "google-chrome"
-      "herdr-app" # manages its own herdr-core
       "homebrew-app"
-      "iina"
-      "iterm2"
-      "keepassxc"
-      "libreoffice"
       "logseq"
-      "logseq-og"
       "mullvad-browser"
       "mullvad-vpn"
-      "obsidian"
-      "orbstack"
-      "qgis"
       "raspberry-pi-imager"
       "rex-app"
       "sbx"
-      "spotify"
-      # bundles its own tailscale CLI; the nixpkgs one mismatched its version
       "tailscale-app"
-      "visual-studio-code"
-      "winbox"
-      "zed"
       "zotero"
     ];
     "masApps" = {
@@ -254,6 +262,12 @@ in
   # an undocumented file sbx also modifies. Same launchd caveat as QGIS: run
   # `sbx daemon restart` after a rebuild that changes it.
   launchd.user.envVariables.DOCKER_SANDBOXES_KIT_ALLOWED_SOURCES = ''["docker.io/","dhi.io/","localhost/"]'';
+
+  # Firefox -------------------------------------------------------------------
+  #
+  # Unwrapped Firefox otherwise tries to create a new profile for each install
+  # path. The wrapper used to set this.
+  launchd.user.envVariables.MOZ_LEGACY_PROFILES = "1";
 
   # Activation ----------------------------------------------------------------
   #
@@ -355,10 +369,9 @@ in
     # VS Code has no config file that installs extensions, so the ids in
     # dotfiles/vscode/extensions.txt are installed with the app's own CLI.
     # Only missing ones are installed, which keeps a no-change rebuild quiet.
-    # Skipped until the cask exists; a failed install warns rather than
-    # failing the rebuild.
+    # A failed install warns rather than failing the rebuild.
     ${asUser ''
-      code="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+      code="${pkgs.vscode}/bin/code"
       [ -x "$code" ] || exit 0
       installed=$("$code" --list-extensions)
       grep -v '^#' ${../dotfiles/vscode/extensions.txt} | while read -r id; do

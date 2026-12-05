@@ -112,14 +112,14 @@
 
   # Specify applications to be displayed in Dock
   system.defaults.dock.persistent-apps = [
-    "/Applications/Logseq-OG.app"
-    "/Applications/Firefox.app"
-    "/Applications/Ghostty.app"
-    "/Applications/Herdr.app"
-    "/Applications/Zed.app"
+    "/Applications/Nix Apps/Logseq-OG.app"
+    "/Applications/Nix Apps/Firefox.app"
+    "/Applications/Nix Apps/Ghostty.app"
+    "/Applications/Nix Apps/Herdr.app"
+    "/Applications/Nix Apps/Zed.app"
     "/Applications/Claude.app"
     "/Applications/Zotero.app"
-    "/Applications/Spotify.app"
+    "/Applications/Nix Apps/Spotify.app"
     "/System/Applications/System Settings.app"
   ];
 

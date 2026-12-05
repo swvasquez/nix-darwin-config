@@ -46,13 +46,16 @@ case ${1:-} in -h | --help | help)
 	;;
 esac
 [ -n "${HC_TERMINAL_ID:-}" ] || die 'not in a Herdr terminal'
-# Where Herdr installs hc, under the account's home from the user database,
-# not the caller's HOME
-user=$(id -un)
-[[ $user =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || die "odd user name $user"
-home=''
-eval "home=~$user"
-HC=$home/.local/bin/hc
+# On the host, hc comes from nixpkgs. In the sandbox VM, Herdr installs it
+# under the account's home from the user database, not the caller's HOME.
+HC=/run/current-system/sw/bin/hc
+if [ ! -x "$HC" ]; then
+	user=$(id -un)
+	[[ $user =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || die "odd user name $user"
+	home=''
+	eval "home=~$user"
+	HC=$home/.local/bin/hc
+fi
 [ -x "$HC" ] || die "hc not found at $HC"
 command -v jq >/dev/null || die 'jq not found'
 

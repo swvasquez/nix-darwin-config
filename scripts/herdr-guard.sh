@@ -180,11 +180,15 @@ BEGIN { RS = "\035" }
 # herdr-delegate uses, so this only steers agents toward one that works.
 hc_get() {
 	local user home='' hc pid killer rc
-	# The account's home, as herdr-delegate finds it, not the caller's HOME
-	user=$(id -un)
-	[[ $user =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || return 1
-	eval "home=~$user"
-	hc=$home/.local/bin/hc
+	# Found as herdr-delegate finds it: from nixpkgs on the host, else under
+	# the account's home in the sandbox VM, not the caller's HOME
+	hc=/run/current-system/sw/bin/hc
+	if [ ! -x "$hc" ]; then
+		user=$(id -un)
+		[[ $user =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || return 1
+		eval "home=~$user"
+		hc=$home/.local/bin/hc
+	fi
 	[ -x "$hc" ] || return 1
 	"$hc" get "$1" --json </dev/null 2>/dev/null &
 	pid=$!
