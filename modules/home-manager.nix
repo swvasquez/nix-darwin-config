@@ -16,7 +16,7 @@
   home-manager.users.${config.host.user} =
     { osConfig, ... }:
     {
-      home.stateVersion = "26.05";
+      home.stateVersion = "26.11";
 
       # Dotfiles are mapped in dotfiles/dotfiles.json. A destination or file
       # contents may contain @syncDir@, @gitUserName@ or @gitUserEmail@, which

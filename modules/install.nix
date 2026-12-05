@@ -168,7 +168,7 @@ in
       # nixpkgs mas could not install Logic Pro
       "mas"
       # nixpkgs yazi on 25.11 (25.5.31) dropped filetype colours under flavors;
-      # 26.05 unchecked
+      # 26.11 unchecked
       "yazi"
       # nixpkgs yt-dlp lags upstream by months, which breaks YouTube downloads
       "yt-dlp"
