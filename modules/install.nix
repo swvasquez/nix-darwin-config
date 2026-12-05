@@ -202,6 +202,7 @@ in
       "orbstack"
       "qgis"
       "raspberry-pi-imager"
+      "rex-app"
       "sbx"
       "spotify"
       # bundles its own tailscale CLI; the nixpkgs one mismatched its version
