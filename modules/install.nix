@@ -2,11 +2,10 @@
 # formulae, casks, and App Store apps from Homebrew, then the per-app settings
 # and shell steps that follow installation on every rebuild.
 #
-# GUI applications go through Homebrew casks because nixpkgs symlinks them into
-# /Applications and Spotlight does not index symlinks, leaving those
-# applications undiscoverable. `sbx` (Docker Sandboxes) is a command-line tool
-# rather than an application, but Docker publishes it only as a cask, so it is
-# listed with them. Using it needs a Docker account: run `sbx login` once after
+# TODO: migrate GUI applications from Homebrew casks to nixpkgs where possible.
+#
+# `sbx` (Docker Sandboxes) is a command-line tool rather than an application,
+# but Docker publishes it only as a cask, so it is listed with the casks. Using it needs a Docker account: run `sbx login` once after
 # installing. `mas` needs to be installed to install packages from App Store.
 #
 # The Homebrew lists take no trailing comments: scripts/versions.sh scrapes them
@@ -133,6 +132,7 @@ in
     pkgs.uv
     pkgs.vim
     pkgs.wakeonlan
+    pkgs.zed-editor
     pkgs.zellij
     pkgs.zig
     pkgs.zls
@@ -209,7 +209,6 @@ in
       "tailscale-app"
       "visual-studio-code"
       "winbox"
-      "zed"
       "zotero"
     ];
     "masApps" = {

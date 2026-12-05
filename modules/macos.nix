@@ -116,7 +116,7 @@
     "/Applications/Firefox.app"
     "/Applications/Ghostty.app"
     "/Applications/Herdr.app"
-    "/Applications/Zed.app"
+    "/Applications/Nix Apps/Zed.app"
     "/Applications/Claude.app"
     "/Applications/Zotero.app"
     "/Applications/Spotify.app"
