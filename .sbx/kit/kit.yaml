@@ -141,6 +141,19 @@ capabilities:
               || echo 'warning: Herdr terminals here start /bin/sh, not a login bash' >&2
             exit 0
 
+        # Herdr terminals inherit the core's environment, which lacks sbx's
+        # proxy settings, so the proxy never swaps in the logins and both
+        # agents get 401. profile.d gives every login shell the ones set here.
+        - description: Give every login shell sbx's proxy settings
+          user: "0"
+          env: [HTTP_PROXY, HTTPS_PROXY, http_proxy, https_proxy, NO_PROXY, no_proxy]
+          command: |
+            set -eu
+            # export -p quotes each value so the file can be sourced as is
+            export -p \
+              | grep -E '^(export|declare -x) (HTTPS?_PROXY|https?_proxy|NO_PROXY|no_proxy)=' \
+              >/etc/profile.d/nix-darwin-config-proxy.sh
+
         # In the workspace so they survive a rebuild. Set from profile.d so
         # CODEX_HOME beats sbx/codex-mixin's; its config.toml goes unread, and
         # codex-config.toml carries what it needs.

@@ -91,11 +91,21 @@ sbx-build:
         --deny-network fe80::/10 \
         shell .
 
-# Sign in each agent not yet signed in; logins are stored on the Mac for every sandbox
+# Sign in each agent whose login the API rejects; logins are stored on the Mac for every sandbox
+# Asks sbx-status rather than `sbx secret ls`, which still lists a login after it expires
 # Codex signs in on the Mac; Claude inside the sandbox, where the proxy catches it
 sbx-agent-login:
-    sbx secret ls 2>/dev/null | grep -qi 'openai.*oauth' || sbx secret set openai --oauth
-    sbx secret ls 2>/dev/null | grep -qi 'anthropic.*oauth' || sbx exec -it {{ sbx }} bash -lc 'claude auth login'
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # A login shell, as sbx-shell opens, so Claude's login is the workspace's
+    status=$(sbx exec {{ sbx }} bash -lc sbx-status)
+    signed_in() {
+        awk -v agent="$1" '$0 == agent { found = 1; next }
+            found && /authenticated/ { print; exit }' <<<"$status" | grep -q '✓'
+    }
+    signed_in Codex || sbx secret set openai --oauth
+    signed_in Claude || sbx exec -it {{ sbx }} bash -lc 'claude auth login'
+    sbx exec {{ sbx }} bash -lc sbx-status
 
 # Open Zellij with an agent in the sandbox on the left and a host shell on the right
 sbx-agent agent="claude":
